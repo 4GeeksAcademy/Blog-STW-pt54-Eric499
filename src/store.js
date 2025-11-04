@@ -1,32 +1,68 @@
-export const initialStore=()=>{
-  return{
-    message: null,
-    todos: [
-      {
-        id: 1,
-        title: "Make the bed",
-        background: null,
-      },
-      {
-        id: 2,
-        title: "Do my homework",
-        background: null,
-      }
-    ]
-  }
-}
+const FAVORITES_KEY = "starwars_favorites";
 
-export default function storeReducer(store, action = {}) {
-  switch(action.type){
-    case 'add_task':
+export const initialStore = () => ({
+  favorites: JSON.parse(localStorage.getItem(FAVORITES_KEY)) || [],
+  people: [],
+  planets: [],
+  vehicles: [],
+});
 
-      const { id,  color } = action.payload
+const storeReducer = (state, action) => {
+  switch (action.type) {
+    case "TOGGLE_FAVORITE": {
+      const exists = state.favorites.find(
+        (item) => item.uid === action.payload.uid && item.type === action.payload.type
+      );
+
+      const updatedFavorites = exists
+        ? state.favorites.filter(
+            (item) => !(item.uid === action.payload.uid && item.type === action.payload.type)
+          )
+        : [...state.favorites, action.payload];
+
+      localStorage.setItem(FAVORITES_KEY, JSON.stringify(updatedFavorites));
 
       return {
-        ...store,
-        todos: store.todos.map((todo) => (todo.id === id ? { ...todo, background: color } : todo))
+        ...state,
+        favorites: updatedFavorites,
       };
+    }
+
+    case "REMOVE_FAVORITE": {
+      const updatedFavorites = state.favorites.filter(
+        (item) => !(item.uid === action.payload.uid && item.type === action.payload.type)
+      );
+      localStorage.setItem(FAVORITES_KEY, JSON.stringify(updatedFavorites));
+      return {
+        ...state,
+        favorites: updatedFavorites,
+      };
+    }
+
+    case "SET_PEOPLE":
+      return { ...state, people: action.payload };
+
+    case "SET_PLANETS":
+      return { ...state, planets: action.payload };
+
+    case "SET_VEHICLES":
+      return { ...state, vehicles: action.payload };
+
     default:
-      throw Error('Unknown action.');
-  }    
-}
+      return state;
+  }
+};
+
+export const fetchList = async (type) => {
+  const res = await fetch(`https://www.swapi.tech/api/${type}`);
+  const data = await res.json();
+  return data.results;
+};
+
+export const fetchDetail = async (type, id) => {
+  const res = await fetch(`https://www.swapi.tech/api/${type}/${id}`);
+  const data = await res.json();
+  return data.result;
+};
+
+export default storeReducer;
